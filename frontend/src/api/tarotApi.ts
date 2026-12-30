@@ -90,7 +90,7 @@ export async function streamTarotAnalysis(
   const response = await fetch(`${API_BASE_URL}/api/ai/readings`, {
     method: 'POST',
     headers: {
-      Accept: 'text/event-stream',
+      Accept: 'text/event-stream, application/json',
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(request),

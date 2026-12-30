@@ -152,7 +152,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.frame("C")
             finally:
                 stop.set()
-                if process and process.poll() is None:
+                # Keep the leader unreaped until its process group has been terminated.
+                if process and process.returncode is None:
                     try:
                         os.killpg(process.pid, signal.SIGKILL)
                     except ProcessLookupError:

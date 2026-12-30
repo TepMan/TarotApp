@@ -116,6 +116,28 @@ class WorkerTest(unittest.TestCase):
             time.sleep(0.01)
         self.assertFalse(server.SLOT.locked())
 
+    def test_timeout_stops_child_after_collider_exits(self):
+        marker = Path(self.directory.name) / "child-finished"
+        child = f"import time; from pathlib import Path; time.sleep(2); Path({str(marker)!r}).touch()"
+        self.collider(
+            "import os, subprocess, sys\n"
+            f"subprocess.Popen([sys.executable, '-c', {child!r}])\n"
+            "os._exit(0)\n"
+        )
+        with patch.object(server, "TIMEOUT", 1):
+            response = self.connect()
+            frames = []
+            while frame := read_frame(response):
+                frames.append(frame)
+            self.assertEqual("E", frames[-1][0])
+            self.assertIn("Zeitlimit", frames[-1][1])
+        deadline = time.monotonic() + 4
+        while server.SLOT.locked() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertFalse(server.SLOT.locked())
+        time.sleep(2)
+        self.assertFalse(marker.exists(), "Collider child continued after timeout")
+
     def test_disconnect_stops_process_and_releases_slot(self):
         self.collider("import time\ntime.sleep(10)\n")
         connection = http.client.HTTPConnection("127.0.0.1", self.httpd.server_port, timeout=5)
