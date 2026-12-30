@@ -97,7 +97,7 @@ Voraussetzungen:
 
 - JDK 21+
 - Maven 3.9+
-- Node.js 20+
+- Node.js 22.22.2 oder neuer innerhalb der 22.x-Reihe
 
 Die Kartenbilder wie im [Schnellstart](#vom-klonen-zur-laufenden-anwendung) beschrieben bereitstellen, damit sie lokal angezeigt werden.
 

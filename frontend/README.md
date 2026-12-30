@@ -70,7 +70,7 @@ Styling:
 
 Voraussetzung:
 
-- Node.js 20+
+- Node.js 22.22.2 oder neuer innerhalb der 22.x-Reihe
 
 Start:
 
