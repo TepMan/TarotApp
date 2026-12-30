@@ -16,6 +16,9 @@ on:
       - 'ai/**'
       - 'requirements-ai.txt'
 
+permissions:
+  contents: read
+
 jobs:
   ai-test:
     name: AI worker tests
