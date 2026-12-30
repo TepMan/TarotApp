@@ -28,3 +28,15 @@ Thumbs.db
 docker-compose.override.yml
 docker-compose.ghcr.override.yml
 
+# === Static image assets ===
+**/static/**/*.avif
+**/static/**/*.bmp
+**/static/**/*.gif
+**/static/**/*.ico
+**/static/**/*.jpeg
+**/static/**/*.jpg
+**/static/**/*.png
+**/static/**/*.svg
+**/static/**/*.tif
+**/static/**/*.tiff
+**/static/**/*.webp
