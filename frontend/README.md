@@ -37,7 +37,10 @@ React-Frontend fuer die TarotApp. Die UI bildet Legemuster visuell ab, verwaltet
 - Doppelte Karten innerhalb einer Legung verhindern
 - Orientierung umschalten (aufrecht/umgekehrt)
 - Bild + Interpretation pro Position anzeigen
+- Fragestellung und optionale KI-Auswertung unter dem Legebild; auf Wunsch mit laufender Modellausgabe
 - App-Version in der Footer-Zeile anzeigen
+
+Für die KI-Auswertung müssen alle Positionen belegt und eine Fragestellung eingegeben sein. Die Checkbox zeigt während der Berechnung die laufende Antwort sowie Denktext und Werkzeugmeldungen; andernfalls erscheint ein Ladehinweis. Nach Abschluss wird die fertige Antwort angezeigt. Einrichtung, Datenschutz und Docker-Start sind in der [Haupt-README](../README.md#ki-auswertung) beschrieben.
 
 ---
 

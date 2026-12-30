@@ -2,13 +2,14 @@
 
 TarotApp ist eine digitale Arbeitshilfe für das physische Legen von Tarot-Karten.
 
-Du wählst ein Legemuster, trägst je Position die gezogene Karte inkl. Orientierung ein und bekommst direkt Hinweise zur Interpretation.
+Du wählst ein Legemuster, trägst je Position die gezogene Karte inkl. Orientierung ein und bekommst Hinweise zur Interpretation. Optional deutet das lokal betriebene Modell Neutrino-2 die gesamte Legung zu einer eigenen Fragestellung.
 
 ---
 
 ## Inhaltsverzeichnis
 
 - [Schnellstart](#schnellstart)
+- [KI-Auswertung](#ki-auswertung)
 - [Installations- und Startvarianten](#installations--und-startvarianten)
 - [Skripte erklärt](#skripte-erklart)
 - [Versionierung und CI](#versionierung-und-ci)
@@ -18,23 +19,62 @@ Du wählst ein Legemuster, trägst je Position die gezogene Karte inkl. Orientie
 
 ## Schnellstart
 
-### Bedienung in 4 Schritten
+### Vom Klonen zur laufenden Anwendung
+
+Voraussetzungen: Git, Docker Engine mit Compose-Plugin und ein laufender Docker-Dienst. Für die automatisierte Browseröffnung unter Linux wird außerdem `xdg-open` benötigt. Der erste Build und Modelldownload benötigen Internet und mehrere Gigabyte freien Speicherplatz.
+
+1. Repository klonen und das Projektverzeichnis öffnen. Diese Anleitung verwendet den Entwicklungsbranch `dev`, solange die KI-Integration dort liegt:
+
+   ```bash
+   git clone --branch dev https://github.com/TepMan/TarotApp.git
+   cd TarotApp
+   ```
+
+2. Container lokal bauen und starten:
+
+   ```bash
+   ./scripts/start-docker.sh cpu
+   ```
+
+   Für eine NVIDIA-GPU stattdessen `./scripts/start-docker.sh gpu` verwenden. Dafür müssen NVIDIA-Treiber und [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) auf dem Host eingerichtet sein. Die GPU-Variante verwendet Einstellungen für Grafikkarten mit 8 GB Speicher.
+
+3. Das Skript wartet auf die Container-Healthchecks und öffnet das Frontend im Standardbrowser. Falls das Öffnen nicht klappt, die ausgegebene URL manuell aufrufen; standardmäßig ist das `http://localhost:5173`.
+
+4. Ein Legemuster und für jede Position eine Karte auswählen. Unter dem Legebild eine Fragestellung eingeben und **KI-Auswertung starten…** auswählen.
+
+Der Modelldownload und das Laden des Modells können nach dem Start der Container noch laufen. Eine früh gestartete Auswertung wartet darauf, jedoch nur bis zum konfigurierten Zeitlimit. Hinweise zu Logs, Volumes und manuellen Compose-Befehlen stehen unter [Docker mit lokalem Build](#2-docker-mit-lokalem-build).
+
+### Bedienung
 
 1. Legemuster auswählen (z. B. 3-Karten-Legung oder Keltisches Kreuz).
 2. Pro Position eine Karte auswählen.
 3. Bei Bedarf Orientierung umschalten (aufrecht/umgekehrt).
 4. Interpretation pro Position lesen.
+5. Optional unter dem Legebild eine KI-Auswertung zur eigenen Fragestellung starten.
 
 ### Wichtige Projektteile
 
 - `backend/`: Spring Boot API, Datenmodell, JSON-Datenquellen
 - `frontend/`: React UI, Board-Logik, Tests
+- `ai/`: separater KI-Dienst mit Fermion Collider und Neutrino-2
 - `static/card_images/720px/`: Tarot-Bilder
 
 Detaillierte technische Doku:
 
 - `backend/README.md`
 - `frontend/README.md`
+
+---
+
+## KI-Auswertung
+
+Das Backend übergibt dem Modell eine Rolle als Tarot-Expertin, die Fragestellung sowie Legemuster und Karteninformationen: Positionen, Kartennamen, Orientierung und vorhandene Bedeutungen. **Es werden keine Kartenbilder übergeben.** Das Modell formuliert daraus eine zusammenhängende Deutung; diese ist keine fachliche Beratung und kann Fehler enthalten.
+
+Unter dem Legebild müssen alle Positionen belegt und eine Fragestellung eingegeben sein. Die Checkbox **Modellausgabe während der Berechnung anzeigen** zeigt die laufende Antwort sowie Denktext und Werkzeugmeldungen. Ohne Checkbox erscheint währenddessen ein Ladehinweis; nach Abschluss wird in beiden Fällen die fertige Antwort angezeigt. Es kann jeweils nur eine Auswertung gleichzeitig laufen.
+
+Im lokalen Docker-Betrieb läuft Neutrino-2 im Dienst `ai`; das Backend leitet dessen Ausgabe als Server-Sent Events an das Frontend weiter. Der KI-Dienst startet das Modell beim Containerstart, und Collider führt die Auswertung aus. Ohne Docker kann Collider alternativ lokal als Prozess gestartet werden. Die [GHCR-Variante](#3-docker-mit-fertigen-ghcr-images-deployment) enthält derzeit keinen KI-Dienst.
+
+**Datenschutz und Sicherheit:** Die Inferenz läuft lokal, aber Collider startet mit `--all-tools`: Neben der Websuche sind auch Shell- und Dateisystemwerkzeuge verfügbar. Bei einer Websuche können Informationen an externe Dienste gelangen. Keine sensiblen Daten eingeben, keine sensiblen Host-Verzeichnisse oder Docker-Sockets einbinden und die Anwendung nicht ungeschützt im Netzwerk bereitstellen. Die Containertrennung ist keine vollständige Sicherheitsgarantie. Außerhalb der lokalen Compose-Konfiguration ist die KI standardmäßig deaktiviert.
 
 ---
 
@@ -68,7 +108,7 @@ Aufruf:
 - Frontend: `http://localhost:5173`
 - Backend/Swagger: `http://localhost:8080/swagger-ui.html`
 
-Optionale lokale KI-Auswertung einrichten:
+Optionale lokale KI-Auswertung einrichten (im Repository-Root; Python 3 mit `venv` und `pip` erforderlich):
 
 ```bash
 ./scripts/setup-ai.sh
@@ -76,44 +116,56 @@ cd backend
 TAROT_AI_ENABLED=true TAROT_AI_COLLIDER_COMMAND=../.venv-ai/bin/collider mvn spring-boot:run
 ```
 
-Fermion lädt und verifiziert die Neutrino-2-Gewichte bei der ersten Verwendung im lokalen Cache; die rund 4,8-GB-Gewichte werden nicht im Repository abgelegt. Die Auswertung übergibt Fragestellung und Kartenmetadaten, keine Bilder. `--all-tools` aktiviert auch Shell- und Dateisystemwerkzeuge. Ohne Docker ist die KI-Funktion standardmäßig deaktiviert und sollte nur in einer lokalen, vertrauenswürdigen Installation aktiviert werden.
+Fermion lädt und verifiziert die Neutrino-2-Gewichte bei der ersten Verwendung im lokalen Cache; die rund 4,8 GB großen Gewichte werden nicht im Repository abgelegt. Ohne Docker hat Collider Zugriff auf die Berechtigungen des ausführenden Benutzers: nur in einer lokalen, vertrauenswürdigen Umgebung nutzen.
 
 ### 2) Docker mit lokalem Build
 
-Unter Linux startet das Skript die Dienste und öffnet das Frontend im Standardbrowser, sobald die Container bereit sind:
-
-```bash
-./scripts/start-docker.sh cpu  # CPU (Standard, auch ohne Argument)
-./scripts/start-docker.sh gpu  # NVIDIA-GPU
-```
-
-Eine vorhandene `docker-compose.override.yml` wird berücksichtigt. Das Skript wartet auf die Container-Healthchecks, nicht auf den vollständigen Modelldownload.
-
-Ein Befehl für Backend, Frontend und den separaten KI-Dienst:
+Der [Schnellstart](#vom-klonen-zur-laufenden-anwendung) verwendet das Startskript. Alternativ können die Images direkt mit Compose lokal gebaut und die drei Dienste gestartet werden:
 
 ```bash
 docker compose up -d --build
 ```
 
-Der KI-Dienst startet das Modell beim Containerstart; Collider führt die einzelnen Auswertungen aus. Der erste Download benötigt Internet und mehrere Gigabyte Speicherplatz; die Modell- und Download-Caches bleiben in Docker-Volumes über Neustarts und `docker compose down` hinweg erhalten. Das Backend kann schon vor dem Laden des Modells Anfragen beantworten; eine KI-Auswertung wartet bei Bedarf auf das Modell. Ohne GPU-Freigabe läuft das Modell auf der CPU und kann deutlich langsamer sein.
-
-Für NVIDIA-GPUs müssen der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) auf dem Docker-Host eingerichtet sein. Dann mit zusätzlicher GPU-Konfiguration starten:
+Für NVIDIA-GPUs nach Einrichtung des NVIDIA Container Toolkit:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 ```
 
-Diese Option aktiviert die Collider-`--low-vram` entsprechenden Modelleinstellungen für Grafikkarten mit 8 GB. Eine gleichzeitig laufende lokale Modellinstanz kann denselben GPU-Speicher beanspruchen. Das Zeitlimit beträgt 300 Sekunden; falls der erste Modelldownload länger dauert, kann es beim Start etwa mit `TAROT_AI_TIMEOUT_SECONDS=1800 docker compose up -d --build` erhöht werden (bei GPU-Nutzung dieselbe Variable vor den obigen Befehl setzen). Der Denkaufwand ist standardmäßig `medium` und kann insbesondere für den langsameren CPU-Betrieb mit `TAROT_AI_EFFORT=low` oder `none` reduziert werden.
+Das Startskript verwendet CPU, wenn kein Argument angegeben wird, und berücksichtigt eine vorhandene `docker-compose.override.yml`. Bei manuellen GPU-Befehlen mit `-f` muss eine gewünschte Override-Datei zusätzlich mit `-f docker-compose.override.yml` angegeben werden. Das Skript wartet auf die Healthchecks, aber nicht auf den vollständigen Modelldownload. Falls der Browser nicht geöffnet werden kann, bleibt die Anwendung gestartet und die ausgegebene URL kann manuell aufgerufen werden.
 
-Die Compose-Variante aktiviert die KI automatisch und bindet Frontend und Backend standardmäßig nur an `127.0.0.1`. Collider darf mit `--all-tools` im KI-Container auch Shell- und Dateisystemwerkzeuge verwenden; die Containertrennung ist keine vollständige Sicherheitsgarantie. Keine sensiblen Host-Verzeichnisse oder Docker-Sockets einbinden und die Anwendung nicht ungeschützt im Netzwerk bereitstellen. Der KI-Dienst veröffentlicht keinen Host-Port.
-
-Stoppen:
+#### Betrieb und Fehlerdiagnose
 
 ```bash
-docker compose down
+docker compose ps          # Status und Healthchecks
+docker compose logs -f ai  # Modelldownload und Modellstart; Strg+C beendet die Anzeige
+docker compose down        # Container und Compose-Netzwerk stoppen/entfernen
 ```
 
-Optional lokale Anpassungen (z. B. Ports):
+`Neutrino-2 is ready` im KI-Log signalisiert, dass das Modell geladen ist. Ein gesunder KI-Container allein bedeutet das noch nicht. Bei Problemen auch `docker compose logs backend` prüfen. Ohne GPU-Freigabe läuft das Modell auf der CPU und kann deutlich langsamer sein. Bei GPU-Speicherproblemen eine gleichzeitig laufende lokale Modellinstanz beenden; `nvidia-smi` zeigt die GPU-Belegung.
+
+Das Zeitlimit für Laden und Auswertung beträgt standardmäßig 300 Sekunden. Bei langsamer CPU oder erstem Download kann es erhöht werden; der Denkaufwand ist standardmäßig `medium` und kann auf `none`, `low`, `medium`, `high` oder `xhigh` gesetzt werden:
+
+```bash
+TAROT_AI_TIMEOUT_SECONDS=1800 TAROT_AI_EFFORT=low ./scripts/start-docker.sh cpu
+```
+
+Diese Variablen werden auch beim GPU-Start oder vor dem jeweiligen Compose-Befehl gesetzt. Frontend und Backend sind standardmäßig nur über `127.0.0.1` erreichbar; der KI-Dienst veröffentlicht keinen Host-Port.
+
+#### Images und persistente Daten
+
+Compose baut die Images für `frontend`, `backend` und `ai` lokal. Nach Änderungen am Quellcode das Startskript erneut ausführen oder den passenden Compose-Startbefehl mit `--build` wiederholen. Die lokal gebauten Images sind von den veröffentlichten GHCR-Images unabhängig.
+
+Modellgewichte und Hugging-Face-Cache liegen in den Docker-Volumes `ai-models` und `ai-cache`. Sie bleiben beim Neustart, Neu-Build und bei `docker compose down` erhalten. Der tatsächliche Speicherort hängt von Docker und dem Compose-Projektnamen ab:
+
+```bash
+docker volume ls
+docker volume inspect DEIN_VOLUME_NAME
+```
+
+`DEIN_VOLUME_NAME` durch den vollständigen Namen aus der Liste ersetzen. Im Ergebnis von `inspect` zeigt `Mountpoint` den Pfad auf dem Docker-Host. **Achtung:** `docker compose down -v` löscht die Compose-Volumes samt Modell und Cache; danach ist gegebenenfalls ein erneuter Download erforderlich.
+
+Für lokale Anpassungen, etwa andere Ports:
 
 ```bash
 cp docker-compose.override.example.yml docker-compose.override.yml
@@ -163,6 +215,8 @@ cp docker-compose.ghcr.override.example.yml docker-compose.ghcr.override.yml
 
 ## Skripte erklärt
 
+- `scripts/start-docker.sh [cpu|gpu]`
+  - baut und startet die lokalen Compose-Dienste, wartet auf ihre Healthchecks und öffnet das Frontend mit `xdg-open`
 - `scripts/deploy.sh <version>`
   - setzt `APP_VERSION` in `.env.ghcr`
   - zieht Images aus GHCR und startet/aktualisiert Container
