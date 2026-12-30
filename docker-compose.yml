@@ -13,6 +13,8 @@ services:
       start_period: 20s
     ports:
       - "8080:8080"
+    volumes:
+      - ${CARD_IMAGES_DIR:-./static/card_images/720px}:/app/static/card_images/720px:ro
 
   frontend:
     build:

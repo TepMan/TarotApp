@@ -11,6 +11,7 @@ Du wählst ein Legemuster, trägst je Position die gezogene Karte inkl. Orientie
 - [Schnellstart](#schnellstart)
 - [Installations- und Startvarianten](#installations--und-startvarianten)
 - [Skripte erklärt (`scripts/`)](#skripte-erklart-scripts)
+- [Kartenbilder](#kartenbilder)
 - [Versionierung und CI](#versionierung-und-ci)
 - [Lizenz](#lizenz)
 
@@ -29,7 +30,7 @@ Du wählst ein Legemuster, trägst je Position die gezogene Karte inkl. Orientie
 
 - `backend/`: Spring Boot API, Datenmodell, JSON-Datenquellen
 - `frontend/`: React UI, Board-Logik, Tests
-- `static/card_images/720px/`: Tarot-Bilder
+- `static/card_images/720px/`: Tarot-Bilder (lokal bereitzustellen, nicht im Repo, siehe [Kartenbilder](#kartenbilder))
 
 Detaillierte technische Doku:
 
@@ -152,6 +153,17 @@ Trockenlauf (ohne echte Docker-Aktion):
 ```bash
 bash scripts/deploy.sh 1.0.2 --dry-run
 ```
+
+---
+
+## Kartenbilder
+
+Die Tarot-Bilder (CC BY-NC, Quelle: `https://github.com/mixvlad/TarotCards`) sind **bewusst nicht Teil des Repos** und werden weder in Docker-Images noch über GHCR ausgeliefert, da die Nutzungsrechte eingeschränkt sind.
+
+- Lokal ablegen unter `static/card_images/720px/` (in `.gitignore` und `.dockerignore` eingetragen).
+- Ohne Docker liest das Backend sie von dort und liefert sie unter `/images/**` aus.
+- Mit Docker Compose wird der Ordner als Read-only-Volume nach `/app/static/card_images/720px` gemountet. Ein anderer Pfad lässt sich per `CARD_IMAGES_DIR` setzen (z. B. in `.env.ghcr`).
+- Fehlen die Bilder, funktioniert die App weiterhin, nur ohne Kartenabbildungen.
 
 ---
 

@@ -12,6 +12,9 @@ frontend/.vite/
 frontend/playwright-report/
 frontend/test-results/
 
+# === Tarot-Bilder (CC BY-NC, nicht Teil des Repos) ===
+static/card_images/
+
 # === IDE ===
 .idea/
 *.iml

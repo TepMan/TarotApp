@@ -11,7 +11,7 @@ FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 COPY --from=build /workspace/backend/target/*.jar /app/app.jar
-COPY static/card_images/720px /app/static/card_images/720px
+# Kartenbilder (CC BY-NC) werden nicht ins Image gebacken, sondern per Volume nach /app/static/card_images/720px gemountet.
 
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

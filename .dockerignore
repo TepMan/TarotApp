@@ -1,6 +1,7 @@
 .git
 .github
 .idea
+static/card_images
 
 **/node_modules
 **/dist
