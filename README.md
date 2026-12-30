@@ -30,7 +30,18 @@ Voraussetzungen: Git, Docker Engine mit Compose-Plugin und ein laufender Docker-
    cd TarotApp
    ```
 
-2. Container lokal bauen und starten:
+2. Kartenbilder bereitstellen. Sie sind **nicht im TarotApp-Repository enthalten**, werden aber für den Docker-Build benötigt. Das folgende Beispiel lädt das Rider-Waite-Deck aus dem Fremd-Repository und kopiert dessen Bilder an den erwarteten Ort:
+
+   ```bash
+   git clone --depth 1 --filter=blob:none --sparse --branch main https://github.com/mixvlad/TarotCards.git ../TarotCards
+   git -C ../TarotCards sparse-checkout set tarot/rider-waite/720px
+   mkdir -p static/card_images/720px
+   cp -n ../TarotCards/tarot/rider-waite/720px/*.jpg static/card_images/720px/
+   ```
+
+   Ist `../TarotCards` bereits vorhanden, einen anderen Klonpfad wählen oder einen geeigneten vorhandenen Klon verwenden. `cp -n` überschreibt keine bereits vorhandenen Bilder. Die Dateien müssen direkt in `static/card_images/720px/` liegen, z. B. `static/card_images/720px/00_Fool.jpg`. Die Lizenzbedingungen des jeweils verwendeten Bildsatzes beachten; siehe [Lizenz](#lizenz).
+
+3. Container lokal bauen und starten:
 
    ```bash
    ./scripts/start-docker.sh cpu
@@ -38,9 +49,9 @@ Voraussetzungen: Git, Docker Engine mit Compose-Plugin und ein laufender Docker-
 
    Für eine NVIDIA-GPU stattdessen `./scripts/start-docker.sh gpu` verwenden. Dafür müssen NVIDIA-Treiber und [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) auf dem Host eingerichtet sein. Die GPU-Variante verwendet Einstellungen für Grafikkarten mit 8 GB Speicher.
 
-3. Das Skript wartet auf die Container-Healthchecks und öffnet das Frontend im Standardbrowser. Falls das Öffnen nicht klappt, die ausgegebene URL manuell aufrufen; standardmäßig ist das `http://localhost:5173`.
+4. Das Skript wartet auf die Container-Healthchecks und öffnet das Frontend im Standardbrowser. Falls das Öffnen nicht klappt, die ausgegebene URL manuell aufrufen; standardmäßig ist das `http://localhost:5173`.
 
-4. Ein Legemuster und für jede Position eine Karte auswählen. Unter dem Legebild eine Fragestellung eingeben und **KI-Auswertung starten…** auswählen.
+5. Ein Legemuster und für jede Position eine Karte auswählen. Unter dem Legebild eine Fragestellung eingeben und **KI-Auswertung starten…** auswählen.
 
 Der Modelldownload und das Laden des Modells können nach dem Start der Container noch laufen. Eine früh gestartete Auswertung wartet darauf, jedoch nur bis zum konfigurierten Zeitlimit. Hinweise zu Logs, Volumes und manuellen Compose-Befehlen stehen unter [Docker mit lokalem Build](#2-docker-mit-lokalem-build).
 
@@ -57,7 +68,7 @@ Der Modelldownload und das Laden des Modells können nach dem Start der Containe
 - `backend/`: Spring Boot API, Datenmodell, JSON-Datenquellen
 - `frontend/`: React UI, Board-Logik, Tests
 - `ai/`: separater KI-Dienst mit Fermion Collider und Neutrino-2
-- `static/card_images/720px/`: Tarot-Bilder
+- `static/card_images/720px/`: lokal bereitzustellende Tarot-Bilder (nicht im Repository enthalten)
 
 Detaillierte technische Doku:
 
@@ -87,6 +98,8 @@ Voraussetzungen:
 - JDK 21+
 - Maven 3.9+
 - Node.js 20+
+
+Die Kartenbilder wie im [Schnellstart](#vom-klonen-zur-laufenden-anwendung) beschrieben bereitstellen, damit sie lokal angezeigt werden.
 
 Backend starten:
 
@@ -154,7 +167,7 @@ Diese Variablen werden auch beim GPU-Start oder vor dem jeweiligen Compose-Befeh
 
 #### Images und persistente Daten
 
-Compose baut die Images für `frontend`, `backend` und `ai` lokal. Nach Änderungen am Quellcode das Startskript erneut ausführen oder den passenden Compose-Startbefehl mit `--build` wiederholen. Die lokal gebauten Images sind von den veröffentlichten GHCR-Images unabhängig.
+Compose baut die Images für `frontend`, `backend` und `ai` lokal. Das Backend-Image enthält die zum Buildzeitpunkt lokal unter `static/card_images/720px/` vorhandenen Bilder. Nach Änderungen am Quellcode oder an den Bildern das Startskript erneut ausführen oder den passenden Compose-Startbefehl mit `--build` wiederholen. Die lokal gebauten Images sind von den veröffentlichten GHCR-Images unabhängig.
 
 Modellgewichte und Hugging-Face-Cache liegen in den Docker-Volumes `ai-models` und `ai-cache`. Sie bleiben beim Neustart, Neu-Build und bei `docker compose down` erhalten. Der tatsächliche Speicherort hängt von Docker und dem Compose-Projektnamen ab:
 
@@ -174,6 +187,7 @@ cp docker-compose.override.example.yml docker-compose.override.yml
 ### 3) Docker mit fertigen GHCR-Images (Deployment)
 
 Die GHCR-Variante enthält derzeit keinen KI-Dienst; dafür die lokale Compose-Buildvariante oben verwenden.
+Der Publishing-Workflow benötigt für den Backend-Build ebenfalls die Kartenbilder; ein frischer GitHub-Checkout enthält sie nicht. Sie müssen dort vor dem Build separat bereitgestellt werden.
 
 Konfiguration anlegen:
 
@@ -255,7 +269,7 @@ bash scripts/deploy.sh 1.0.2 --dry-run
 ## Lizenz
 
 - Eigener Quellcode steht unter **Apache License 2.0** (`LICENSE`)
-- Tarot-Bilder unter `static/card_images/` stammen aus `https://github.com/mixvlad/TarotCards` und stehen laut Upstream unter **CC BY-NC**
+- Tarot-Bilder unter `static/card_images/` sind nicht Teil dieses Repositories. Für sie gelten die Bedingungen des jeweils verwendeten Bildsatzes. Das oben verlinkte aktuelle Rider-Waite-Deck wird laut Upstream als gemeinfrei ausgewiesen; ältere oder andere Bildsätze können abweichende Bedingungen haben.
 - Bilddateien sind nicht Teil der Apache-2.0-Lizenz
 
 Mehr Details: `THIRD_PARTY_LICENSES.md` und `NOTICE`.

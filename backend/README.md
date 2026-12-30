@@ -156,6 +156,7 @@ Umgesetzt in:
 Hinweis zu Bildern:
 
 - Die API liefert relative Bildpfade wie `/images/00_Fool.jpg`.
+- Die Bilddateien sind nicht im Repository enthalten und müssen vor dem lokalen Start bzw. Docker-Build unter `static/card_images/720px/` bereitgestellt werden. Eine Anleitung steht im [Schnellstart](../README.md#vom-klonen-zur-laufenden-anwendung).
 - Auslieferung erfolgt ueber die Resource-Handler in `WebConfig`.
 
 ---
