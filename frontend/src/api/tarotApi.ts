@@ -75,3 +75,82 @@ export async function getInterpretation(
   return fetchJson<InterpretationResponse>(`/api/cards/${encodedName}/interpretation${query}`)
 }
 
+export type TarotAnalysisRequest = {
+  spreadId: string
+  question: string
+  selections: Record<string, { cardName: string; orientation: Orientation }>
+}
+
+export async function streamTarotAnalysis(
+  request: TarotAnalysisRequest,
+  onToken: (token: string) => void,
+  onActivity: (text: string) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/ai/readings`, {
+    method: 'POST',
+    headers: {
+      Accept: 'text/event-stream',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+    signal,
+  })
+
+  if (!response.ok) {
+    throw await parseApiError(response)
+  }
+  if (!response.body) {
+    throw new Error('Der KI-Stream ist nicht verfügbar.')
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let completed = false
+
+  function handleEvent(rawEvent: string) {
+    let eventName = 'message'
+    const data: string[] = []
+
+    for (const line of rawEvent.split('\n')) {
+      if (line.startsWith('event:')) {
+        eventName = line.slice(6).trim()
+      } else if (line.startsWith('data:')) {
+        data.push(line.slice(5).replace(/^ /, ''))
+      }
+    }
+
+    const eventData = data.join('\n')
+    if (eventName === 'token') {
+      onToken(eventData)
+    } else if (eventName === 'activity') {
+      onActivity(eventData)
+    } else if (eventName === 'error') {
+      throw new Error(eventData || 'Die KI-Auswertung ist fehlgeschlagen.')
+    } else if (eventName === 'complete') {
+      completed = true
+    }
+  }
+
+  while (true) {
+    const { done, value } = await reader.read()
+    buffer += decoder.decode(value, { stream: !done }).replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+    const events = buffer.split('\n\n')
+    buffer = events.pop() ?? ''
+    for (const event of events) {
+      handleEvent(event)
+    }
+    if (done) {
+      if (buffer.trim()) {
+        handleEvent(buffer)
+      }
+      break
+    }
+  }
+
+  if (!completed) {
+    throw new Error('Die Verbindung zur KI wurde vor Abschluss der Auswertung beendet.')
+  }
+}
+

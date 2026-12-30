@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { getCards, getInterpretation, getSpreadById } from '../../api/tarotApi'
+import type { FormEvent } from 'react'
+import { getCards, getInterpretation, getSpreadById, streamTarotAnalysis } from '../../api/tarotApi'
 import type { Card, InterpretationResponse, Orientation, Spread } from '../../types/tarot'
 
 type SpreadBoardProps = {
@@ -24,8 +25,28 @@ export function SpreadBoard({ spreadId, spreadName }: SpreadBoardProps) {
   >({})
   const interpretationRequestCounter = useRef(0)
   const latestInterpretationRequestByPosition = useRef<Record<string, number>>({})
+  const aiAbortController = useRef<AbortController | null>(null)
+  const [aiQuestion, setAiQuestion] = useState('')
+  const [showLiveAiAnswer, setShowLiveAiAnswer] = useState(false)
+  const [aiStatus, setAiStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [aiStreamedAnswer, setAiStreamedAnswer] = useState('')
+  const [aiAnswer, setAiAnswer] = useState('')
+  const [aiError, setAiError] = useState<string | null>(null)
+
+  function resetAiAnalysis(clearQuestion = false) {
+    aiAbortController.current?.abort()
+    aiAbortController.current = null
+    setAiStatus('idle')
+    setAiStreamedAnswer('')
+    setAiAnswer('')
+    setAiError(null)
+    if (clearQuestion) {
+      setAiQuestion('')
+    }
+  }
 
   async function loadSpreadDetail(id: string) {
+    resetAiAnalysis(true)
     setIsLoading(true)
     setError(null)
 
@@ -259,6 +280,7 @@ export function SpreadBoard({ spreadId, spreadName }: SpreadBoardProps) {
       ...current,
       [positionKey]: '',
     }))
+    resetAiAnalysis()
 
     setSelectionByPosition((current) => ({
       ...current,
@@ -291,6 +313,7 @@ export function SpreadBoard({ spreadId, spreadName }: SpreadBoardProps) {
     const nextOrientation: Orientation =
       selection.orientation === 'upright' ? 'reversed' : 'upright'
 
+    resetAiAnalysis()
     setSelectionByPosition((current) => ({
       ...current,
       [positionKey]: {
@@ -306,6 +329,7 @@ export function SpreadBoard({ spreadId, spreadName }: SpreadBoardProps) {
 
   useEffect(() => {
     if (!spreadId) {
+      resetAiAnalysis(true)
       setSpread(null)
       setCards([])
       setSelectionByPosition({})
@@ -360,6 +384,76 @@ export function SpreadBoard({ spreadId, spreadName }: SpreadBoardProps) {
   const isVeryDenseLayout = spread ? spread.positions.length >= 10 || boardDimensions.columns >= 6 : false
   const minColumnWidth = isVeryDenseLayout ? 180 : isDenseLayout ? 200 : 240
   const minRowHeight = isVeryDenseLayout ? 240 : isDenseLayout ? 270 : 300
+  const hasCompleteSelection = Boolean(
+    spread?.positions.length &&
+      spread.positions.every((position) => selectionByPosition[position.key]?.cardName.trim()),
+  )
+
+  async function startAiAnalysis(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!spread || !hasCompleteSelection || !aiQuestion.trim() || aiStatus === 'loading') {
+      return
+    }
+
+    const selections: Record<string, { cardName: string; orientation: Orientation }> = {}
+    for (const position of spread.positions) {
+      const selection = selectionByPosition[position.key]
+      if (!selection?.cardName.trim()) {
+        return
+      }
+      selections[position.key] = selection
+    }
+
+    resetAiAnalysis()
+    const controller = new AbortController()
+    aiAbortController.current = controller
+    setAiStatus('loading')
+    let answer = ''
+    let liveOutput = ''
+    let thinkingStarted = false
+
+    try {
+      await streamTarotAnalysis(
+        {
+          spreadId: spread.id,
+          question: aiQuestion.trim(),
+          selections,
+        },
+        (token) => {
+          answer += token
+          liveOutput += token
+          setAiStreamedAnswer(liveOutput)
+        },
+        (activity) => {
+          if (!thinkingStarted) {
+            liveOutput += `${liveOutput ? '\n\n' : ''}Laufende Modell-Ausgabe:\n`
+            thinkingStarted = true
+          }
+          liveOutput += activity
+          setAiStreamedAnswer(liveOutput)
+        },
+        controller.signal,
+      )
+      if (!controller.signal.aborted) {
+        if (!answer.trim()) {
+          setAiError('Das Modell hat keine Antwort ausgegeben.')
+          setAiStatus('error')
+          return
+        }
+        setAiAnswer(answer.trim())
+        setAiStatus('success')
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setAiError(err instanceof Error ? err.message : 'KI-Auswertung fehlgeschlagen.')
+        setAiStatus('error')
+      }
+    } finally {
+      if (aiAbortController.current === controller) {
+        aiAbortController.current = null
+      }
+    }
+  }
 
   if (!spreadId) {
     return <p>Wähle zuerst ein Legemuster aus.</p>
@@ -601,6 +695,62 @@ export function SpreadBoard({ spreadId, spreadName }: SpreadBoardProps) {
           )
         })}
       </div>
+
+      <section className="ai-reading-panel" aria-labelledby="ai-reading-heading">
+        <h2 id="ai-reading-heading">KI-Auswertung</h2>
+        <p>
+          Beschreibe die Fragestellung deiner Legung. Die Kartennamen, Positionen und Orientierungen werden
+          mitgesendet.
+        </p>
+        <form onSubmit={(event) => void startAiAnalysis(event)}>
+          <label htmlFor="ai-reading-question">Fragestellung</label>
+          <textarea
+            id="ai-reading-question"
+            value={aiQuestion}
+            onChange={(event) => setAiQuestion(event.target.value)}
+            maxLength={4000}
+            rows={4}
+            placeholder="Worauf soll die Legung eingehen?"
+            disabled={aiStatus === 'loading'}
+          />
+          <label className="ai-stream-toggle">
+            <input
+              type="checkbox"
+              checked={showLiveAiAnswer}
+              onChange={(event) => setShowLiveAiAnswer(event.target.checked)}
+            />
+            Modellausgabe während der Berechnung anzeigen
+          </label>
+          <p className="ai-reading-note">
+            Im Live-Modus erscheinen Modell-Denktext und Werkzeugmeldungen; nach Abschluss erscheint die finale Antwort.
+          </p>
+          <button
+            type="submit"
+            className="ai-analysis-button"
+            disabled={!hasCompleteSelection || !aiQuestion.trim() || aiStatus === 'loading'}
+          >
+            {aiStatus === 'loading' ? 'Auswertung läuft…' : 'KI-Auswertung starten…'}
+          </button>
+        </form>
+
+        {aiStatus === 'loading' ? (
+          showLiveAiAnswer && aiStreamedAnswer ? (
+            <div className="ai-answer" aria-live="polite" aria-label="Laufende KI-Antwort">
+              <pre>{aiStreamedAnswer}</pre>
+              <span className="ai-generating">Die KI schreibt noch…</span>
+            </div>
+          ) : (
+            <p className="ai-loading" role="status">Die KI arbeitet an deiner Auswertung…</p>
+          )
+        ) : null}
+        {aiStatus === 'success' ? (
+          <div className="ai-answer" aria-live="polite">
+            <h3>Deine Auswertung</h3>
+            <pre>{aiAnswer}</pre>
+          </div>
+        ) : null}
+        {aiStatus === 'error' ? <p className="ai-error" role="alert">{aiError}</p> : null}
+      </section>
     </div>
   )
 }

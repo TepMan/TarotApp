@@ -10,7 +10,7 @@ Du wählst ein Legemuster, trägst je Position die gezogene Karte inkl. Orientie
 
 - [Schnellstart](#schnellstart)
 - [Installations- und Startvarianten](#installations--und-startvarianten)
-- [Skripte erklärt (`scripts/`)](#skripte-erklart-scripts)
+- [Skripte erklärt](#skripte-erklart)
 - [Versionierung und CI](#versionierung-und-ci)
 - [Lizenz](#lizenz)
 
@@ -67,6 +67,16 @@ Aufruf:
 
 - Frontend: `http://localhost:5173`
 - Backend/Swagger: `http://localhost:8080/swagger-ui.html`
+
+Optionale lokale KI-Auswertung einrichten:
+
+```bash
+./scripts/setup-ai.sh
+cd backend
+TAROT_AI_ENABLED=true TAROT_AI_COLLIDER_COMMAND=../.venv-ai/bin/collider mvn spring-boot:run
+```
+
+Fermion lädt und verifiziert die Neutrino-2-Gewichte bei der ersten Verwendung im lokalen Cache; die rund 4,8-GB-Gewichte werden nicht im Repository abgelegt. Die Auswertung übergibt Fragestellung und Kartenmetadaten, keine Bilder. `--all-tools` aktiviert auch Shell- und Dateisystemwerkzeuge. Die KI-Funktion ist deshalb standardmäßig deaktiviert und sollte nur in einer lokalen, vertrauenswürdigen Installation aktiviert werden. Für Docker-/GHCR-Deployments ist Collider nicht enthalten.
 
 ### 2) Docker mit lokalem Build
 
@@ -128,7 +138,7 @@ cp docker-compose.ghcr.override.example.yml docker-compose.ghcr.override.yml
 
 ---
 
-## Skripte erklärt (`scripts/`)
+## Skripte erklärt
 
 - `scripts/deploy.sh <version>`
   - setzt `APP_VERSION` in `.env.ghcr`

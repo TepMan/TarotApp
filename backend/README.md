@@ -60,6 +60,23 @@ cd backend
 mvn test
 ```
 
+## Optionale lokale KI-Auswertung
+
+Die KI-Auswertung startet Fermion Collider als lokalen Prozess. Im Repository-Root wird die projektbezogene Installation eingerichtet:
+
+```bash
+./scripts/setup-ai.sh
+```
+
+Backend lokal mit aktivierter KI starten:
+
+```bash
+cd backend
+TAROT_AI_ENABLED=true TAROT_AI_COLLIDER_COMMAND=../.venv-ai/bin/collider mvn spring-boot:run
+```
+
+Collider startet Neutrino-2 bei Bedarf. Die erste Verwendung lädt die Modellgewichte in den lokalen Fermion-Cache. Die App sendet Kartennamen, Positionen, Orientierung und Fragestellung; keine Bilddateien. Sie startet Collider mit `--all-tools`, das neben Websuche auch Shell- und Dateisystemwerkzeuge freischaltet. Daher ist die Funktion standardmäßig deaktiviert (`TAROT_AI_ENABLED=false`) und nur für eine lokale, vertrauenswürdige Nutzung gedacht. Niemals das aktivierte Backend ungeschützt im Netzwerk bereitstellen. Docker-Images enthalten weder Collider noch Modellgewichte.
+
 API/Docs:
 
 - API Basis: `http://localhost:8080`
@@ -80,7 +97,7 @@ API/Docs:
 | GET | `/api/cards?number=...` | Genau ein Nummernfilter |
 | GET | `/api/cards/suits` | Alle verfuegbaren Suits |
 | GET | `/api/cards/{name}` | Einzelkarte nach Namen |
-| GET | `/api/cards/{name}/interpretation?orientation=upright|reversed` | Interpretation der Karte |
+| GET | `/api/cards/{name}/interpretation?orientation=upright` | Interpretation der Karte; alternativ `orientation=reversed` |
 
 Wichtige Regel fuer `/api/cards`:
 
@@ -93,6 +110,7 @@ Wichtige Regel fuer `/api/cards`:
 |---------|----------|--------------|
 | GET | `/api/spreads` | Kompakte Liste aller Legemuster |
 | GET | `/api/spreads/{id}` | Legemuster inklusive Positionen |
+| POST | `/api/ai/readings` | Lokale KI-Auswertung als Server-Sent-Events-Stream |
 
 ---
 

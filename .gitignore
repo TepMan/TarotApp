@@ -4,6 +4,7 @@ backend/.mvn/repository/
 *.jar
 *.war
 *.class
+.venv-ai/
 
 # === Frontend (Node.js / Vite) ===
 frontend/node_modules/

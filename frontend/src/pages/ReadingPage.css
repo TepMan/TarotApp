@@ -68,7 +68,6 @@
 .panel.panel-board {
   min-height: 480px;
   background: transparent;
-  background-color: transparent;
   border: none;
   box-shadow: none;
   padding: 0;
@@ -493,6 +492,116 @@
 
 .spread-board-grid.is-dense .spread-position-header p {
   -webkit-line-clamp: 3;
+}
+
+.ai-reading-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--panel-bg);
+  box-shadow: var(--shadow);
+}
+
+.ai-reading-panel > p,
+.ai-reading-panel h2,
+.ai-reading-panel h3 {
+  margin: 0;
+}
+
+.ai-reading-note {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.ai-reading-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-reading-panel textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 10px;
+}
+
+.ai-stream-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+}
+
+.ai-analysis-button {
+  width: fit-content;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: inherit;
+  cursor: pointer;
+  padding: 9px 12px;
+}
+
+.ai-analysis-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ai-loading,
+.ai-error {
+  margin: 0;
+}
+
+.ai-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-loading::before {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  content: '';
+  animation: ai-spinner 0.8s linear infinite;
+}
+
+.ai-answer {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.ai-answer pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.ai-generating {
+  display: inline-block;
+  margin-top: 8px;
+  opacity: 0.75;
+}
+
+.ai-error {
+  color: #c0392b;
+}
+
+@keyframes ai-spinner {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (min-width: 901px) {
