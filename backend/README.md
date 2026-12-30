@@ -75,7 +75,9 @@ cd backend
 TAROT_AI_ENABLED=true TAROT_AI_COLLIDER_COMMAND=../.venv-ai/bin/collider mvn spring-boot:run
 ```
 
-Collider startet Neutrino-2 bei Bedarf. Die erste Verwendung lädt die Modellgewichte in den lokalen Fermion-Cache. Die App sendet Kartennamen, Positionen, Orientierung und Fragestellung; keine Bilddateien. Sie startet Collider mit `--all-tools`, das neben Websuche auch Shell- und Dateisystemwerkzeuge freischaltet. Daher ist die Funktion standardmäßig deaktiviert (`TAROT_AI_ENABLED=false`) und nur für eine lokale, vertrauenswürdige Nutzung gedacht. Niemals das aktivierte Backend ungeschützt im Netzwerk bereitstellen. Docker-Images enthalten weder Collider noch Modellgewichte.
+Collider startet Neutrino-2 bei Bedarf. Die erste Verwendung lädt die Modellgewichte in den lokalen Fermion-Cache. Die App sendet Kartennamen, Positionen, Orientierung und Fragestellung; keine Bilddateien. Sie startet Collider mit `--all-tools`, das neben Websuche auch Shell- und Dateisystemwerkzeuge freischaltet. Außerhalb der lokalen Compose-Konfiguration ist die Funktion standardmäßig deaktiviert (`TAROT_AI_ENABLED=false`). Nur in einer vertrauenswürdigen Umgebung nutzen und das aktivierte Backend niemals ungeschützt im Netzwerk bereitstellen.
+
+Bei `docker compose up -d --build` läuft Collider stattdessen im separaten Dienst `ai`; das Backend leitet dessen Live-Ausgaben über SSE weiter. `TAROT_AI_SERVICE_URL` legt bei Bedarf den internen Dienst-Endpunkt fest; ohne diese Einstellung bleibt der lokale Prozessstart erhalten. Das Modell startet mit dem KI-Dienst, persistente Volumes speichern die beim ersten Start heruntergeladenen Gewichte. GPU-Konfiguration und weitere Hinweise stehen in der [Haupt-README](../README.md#2-docker-mit-lokalem-build). Die GHCR-Variante enthält weiterhin keinen KI-Dienst.
 
 API/Docs:
 

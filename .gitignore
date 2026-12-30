@@ -5,6 +5,7 @@ backend/.mvn/repository/
 *.war
 *.class
 .venv-ai/
+__pycache__/
 
 # === Frontend (Node.js / Vite) ===
 frontend/node_modules/

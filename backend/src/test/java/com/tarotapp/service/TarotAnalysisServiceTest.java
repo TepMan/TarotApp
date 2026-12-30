@@ -25,7 +25,7 @@ class TarotAnalysisServiceTest {
     private final CardService cardService = mock(CardService.class);
     private final SpreadService spreadService = mock(SpreadService.class);
     private final TarotAnalysisService tarotAnalysisService =
-            new TarotAnalysisService(cardService, spreadService, true, "collider", 300);
+            new TarotAnalysisService(cardService, spreadService, true, "collider", "", 300);
 
     @Test
     void buildsPromptFromCardAndSpreadMetadataWithoutImagePaths() {
@@ -81,6 +81,7 @@ class TarotAnalysisServiceTest {
                 spreadService,
                 false,
                 "collider",
+                "",
                 300
         );
 

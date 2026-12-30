@@ -6,13 +6,28 @@ on:
       - dev
     paths:
       - 'backend/**'
+      - 'ai/**'
+      - 'requirements-ai.txt'
   pull_request:
     branches:
       - dev
     paths:
       - 'backend/**'
+      - 'ai/**'
+      - 'requirements-ai.txt'
 
 jobs:
+  ai-test:
+    name: AI worker tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v7
+
+      - name: AI worker testen
+        working-directory: ai
+        run: python3 -m unittest -q test_server
+
   test:
     name: Maven Tests
     runs-on: ubuntu-latest

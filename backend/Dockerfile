@@ -10,6 +10,10 @@ RUN mvn -f backend/pom.xml -q -DskipTests package
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 
+RUN apt-get update -qq \
+    && apt-get install -y --no-install-recommends wget \
+    && apt-get clean
+
 COPY --from=build /workspace/backend/target/*.jar /app/app.jar
 COPY static/card_images/720px /app/static/card_images/720px
 

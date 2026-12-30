@@ -76,15 +76,36 @@ cd backend
 TAROT_AI_ENABLED=true TAROT_AI_COLLIDER_COMMAND=../.venv-ai/bin/collider mvn spring-boot:run
 ```
 
-Fermion lädt und verifiziert die Neutrino-2-Gewichte bei der ersten Verwendung im lokalen Cache; die rund 4,8-GB-Gewichte werden nicht im Repository abgelegt. Die Auswertung übergibt Fragestellung und Kartenmetadaten, keine Bilder. `--all-tools` aktiviert auch Shell- und Dateisystemwerkzeuge. Die KI-Funktion ist deshalb standardmäßig deaktiviert und sollte nur in einer lokalen, vertrauenswürdigen Installation aktiviert werden. Für Docker-/GHCR-Deployments ist Collider nicht enthalten.
+Fermion lädt und verifiziert die Neutrino-2-Gewichte bei der ersten Verwendung im lokalen Cache; die rund 4,8-GB-Gewichte werden nicht im Repository abgelegt. Die Auswertung übergibt Fragestellung und Kartenmetadaten, keine Bilder. `--all-tools` aktiviert auch Shell- und Dateisystemwerkzeuge. Ohne Docker ist die KI-Funktion standardmäßig deaktiviert und sollte nur in einer lokalen, vertrauenswürdigen Installation aktiviert werden.
 
 ### 2) Docker mit lokalem Build
 
-Ein Befehl für Backend + Frontend:
+Unter Linux startet das Skript die Dienste und öffnet das Frontend im Standardbrowser, sobald die Container bereit sind:
+
+```bash
+./scripts/start-docker.sh cpu  # CPU (Standard, auch ohne Argument)
+./scripts/start-docker.sh gpu  # NVIDIA-GPU
+```
+
+Eine vorhandene `docker-compose.override.yml` wird berücksichtigt. Das Skript wartet auf die Container-Healthchecks, nicht auf den vollständigen Modelldownload.
+
+Ein Befehl für Backend, Frontend und den separaten KI-Dienst:
 
 ```bash
 docker compose up -d --build
 ```
+
+Der KI-Dienst startet das Modell beim Containerstart; Collider führt die einzelnen Auswertungen aus. Der erste Download benötigt Internet und mehrere Gigabyte Speicherplatz; die Modell- und Download-Caches bleiben in Docker-Volumes über Neustarts und `docker compose down` hinweg erhalten. Das Backend kann schon vor dem Laden des Modells Anfragen beantworten; eine KI-Auswertung wartet bei Bedarf auf das Modell. Ohne GPU-Freigabe läuft das Modell auf der CPU und kann deutlich langsamer sein.
+
+Für NVIDIA-GPUs müssen der NVIDIA-Treiber und das [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) auf dem Docker-Host eingerichtet sein. Dann mit zusätzlicher GPU-Konfiguration starten:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+```
+
+Diese Option aktiviert die Collider-`--low-vram` entsprechenden Modelleinstellungen für Grafikkarten mit 8 GB. Eine gleichzeitig laufende lokale Modellinstanz kann denselben GPU-Speicher beanspruchen. Das Zeitlimit beträgt 300 Sekunden; falls der erste Modelldownload länger dauert, kann es beim Start etwa mit `TAROT_AI_TIMEOUT_SECONDS=1800 docker compose up -d --build` erhöht werden (bei GPU-Nutzung dieselbe Variable vor den obigen Befehl setzen). Der Denkaufwand ist standardmäßig `medium` und kann insbesondere für den langsameren CPU-Betrieb mit `TAROT_AI_EFFORT=low` oder `none` reduziert werden.
+
+Die Compose-Variante aktiviert die KI automatisch und bindet Frontend und Backend standardmäßig nur an `127.0.0.1`. Collider darf mit `--all-tools` im KI-Container auch Shell- und Dateisystemwerkzeuge verwenden; die Containertrennung ist keine vollständige Sicherheitsgarantie. Keine sensiblen Host-Verzeichnisse oder Docker-Sockets einbinden und die Anwendung nicht ungeschützt im Netzwerk bereitstellen. Der KI-Dienst veröffentlicht keinen Host-Port.
 
 Stoppen:
 
@@ -99,6 +120,8 @@ cp docker-compose.override.example.yml docker-compose.override.yml
 ```
 
 ### 3) Docker mit fertigen GHCR-Images (Deployment)
+
+Die GHCR-Variante enthält derzeit keinen KI-Dienst; dafür die lokale Compose-Buildvariante oben verwenden.
 
 Konfiguration anlegen:
 

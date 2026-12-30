@@ -1,0 +1,6 @@
+services:
+  ai:
+    gpus: all
+    environment:
+      TAROT_AI_LOW_VRAM: "true"
+      FERMION_BACKEND: cuda

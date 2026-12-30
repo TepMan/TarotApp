@@ -1,1 +1,1 @@
-fermion-research>=0.3.46
+fermion-research==0.3.46
