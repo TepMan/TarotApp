@@ -35,6 +35,14 @@ export function ReadingPage() {
       <article className="panel panel-board" aria-label="Legemuster-Board">
         <SpreadBoard spreadId={selectedSpread?.id} spreadName={selectedSpread?.name} />
       </article>
+
+      <footer className="reading-footer">
+        Kartenbilder:{' '}
+        <a href="https://github.com/mixvlad/TarotCards" target="_blank" rel="noreferrer">
+          mixvlad/TarotCards
+        </a>{' '}
+        (CC BY-NC)
+      </footer>
     </main>
   )
 }

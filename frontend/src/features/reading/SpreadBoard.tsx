@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getCards, getInterpretation, getSpreadById } from '../../api/tarotApi'
+import { CardImage } from './CardImage'
 import type { Card, InterpretationResponse, Orientation, Spread } from '../../types/tarot'
 
 type SpreadBoardProps = {
@@ -580,11 +581,10 @@ export function SpreadBoard({ spreadId, spreadName }: SpreadBoardProps) {
                   {isExpanded ? (
                     <>
                       {interpretation.data.imagePath ? (
-                        <img
-                          src={`${import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'}${interpretation.data.imagePath}`}
-                          alt={`Karte ${interpretation.data.name}`}
+                        <CardImage
+                          imagePath={interpretation.data.imagePath}
+                          name={interpretation.data.name}
                           className={`tile-image ${selection.orientation === 'reversed' ? 'is-reversed' : ''}`}
-                          loading="lazy"
                         />
                       ) : null}
                       <p>

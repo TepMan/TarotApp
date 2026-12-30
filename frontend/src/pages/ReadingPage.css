@@ -480,6 +480,25 @@
   transform: rotate(180deg);
 }
 
+.card-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.reading-footer {
+  margin-top: 16px;
+  font-size: 0.8rem;
+  opacity: 0.75;
+  text-align: center;
+}
+
 .tile-error {
   color: #c0392b;
 }

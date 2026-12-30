@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getInterpretation } from '../../api/tarotApi'
+import { CardImage } from './CardImage'
 import type {
   InterpretationResponse,
   Orientation,
@@ -126,11 +127,10 @@ export function InterpretationPanel({ selections, totalPositions }: Interpretati
                   <strong>Archetyp:</strong> {entry.data.archetyp}
                 </p>
                 {entry.data.imagePath ? (
-                  <img
-                    src={`${import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'}${entry.data.imagePath}`}
-                    alt={`Karte ${entry.data.name}`}
+                  <CardImage
+                    imagePath={entry.data.imagePath}
+                    name={entry.data.name}
                     className="interpretation-image"
-                    loading="lazy"
                   />
                 ) : null}
               </div>
