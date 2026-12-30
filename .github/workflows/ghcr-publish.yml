@@ -24,6 +24,30 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
+      - name: Checkout card images
+        uses: actions/checkout@v7
+        with:
+          repository: mixvlad/TarotCards
+          ref: 1017b5b692d0466567d530cf627d2bafc848ca62
+          path: .card-assets
+          sparse-checkout: tarot/rider-waite/720px
+          persist-credentials: false
+
+      - name: Prepare card images
+        run: |
+          mkdir -p static/card_images/720px
+          cp .card-assets/tarot/rider-waite/720px/*.jpg static/card_images/720px/
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          images = Path("static/card_images/720px")
+          assertions = json.loads(Path("backend/src/main/resources/data/images_assertions.json").read_text(encoding="utf-8"))
+          missing = [entry["image_file"] for entry in assertions if not (images / entry["image_file"]).is_file()]
+          if missing:
+              raise SystemExit(f"Missing card images: {', '.join(missing)}")
+          PY
+
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v4
 

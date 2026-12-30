@@ -187,7 +187,7 @@ cp docker-compose.override.example.yml docker-compose.override.yml
 ### 3) Docker mit fertigen GHCR-Images (Deployment)
 
 Die GHCR-Variante enthält derzeit keinen KI-Dienst; dafür die lokale Compose-Buildvariante oben verwenden.
-Der Publishing-Workflow benötigt für den Backend-Build ebenfalls die Kartenbilder; ein frischer GitHub-Checkout enthält sie nicht. Sie müssen dort vor dem Build separat bereitgestellt werden.
+Der Publishing-Workflow lädt die Kartenbilder für den Backend-Build separat aus einer festgelegten Revision des Rider-Waite-Decks und prüft, ob alle benötigten Dateien vorhanden sind. Ein frischer Checkout enthält sie nicht.
 
 Konfiguration anlegen:
 
