@@ -54,7 +54,7 @@ jobs:
   frontend:
     if: github.head_ref == 'dev'
     name: Frontend Build & Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     defaults:
       run:
