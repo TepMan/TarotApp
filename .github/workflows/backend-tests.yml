@@ -6,23 +6,41 @@ on:
       - dev
     paths:
       - 'backend/**'
+      - 'ai/**'
+      - 'requirements-ai.txt'
   pull_request:
     branches:
       - dev
     paths:
       - 'backend/**'
+      - 'ai/**'
+      - 'requirements-ai.txt'
+
+permissions:
+  contents: read
 
 jobs:
+  ai-test:
+    name: AI worker tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v7
+
+      - name: AI worker testen
+        working-directory: ai
+        run: python3 -m unittest -q test_server
+
   test:
     name: Maven Tests
     runs-on: ubuntu-latest
 
     steps:
       - name: Code auschecken
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Java 21 einrichten
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -34,7 +52,7 @@ jobs:
 
       - name: Testergebnisse hochladen
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: surefire-reports
           path: backend/target/surefire-reports/

@@ -1,6 +1,9 @@
 .git
 .github
 .idea
+.card-assets
+.venv-ai
+**/__pycache__
 
 **/node_modules
 **/dist

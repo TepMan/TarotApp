@@ -1,6 +1,6 @@
 # TarotApp Backend
 
-Spring Boot Backend fuer die TarotApp. Das Backend stellt eine read-only REST-API fuer Karten, Interpretationen und Legemuster bereit.
+Spring Boot Backend fuer die TarotApp. Das Backend stellt eine REST-API fuer Karten, Interpretationen und Legemuster sowie einen Endpunkt fuer optionale KI-Auswertungen bereit.
 
 ---
 
@@ -9,6 +9,7 @@ Spring Boot Backend fuer die TarotApp. Das Backend stellt eine read-only REST-AP
 - [Techstack](#techstack)
 - [Aufgabe des Backends](#aufgabe-des-backends)
 - [Starten und Testen](#starten-und-testen)
+- [Optionale lokale KI-Auswertung](#optionale-lokale-ki-auswertung)
 - [API-Endpunkte](#api-endpunkte)
 - [Fehlerformat](#fehlerformat)
 - [Datenquellen](#datenquellen)
@@ -21,7 +22,7 @@ Spring Boot Backend fuer die TarotApp. Das Backend stellt eine read-only REST-AP
 ## Techstack
 
 - Java 21
-- Spring Boot 3.5
+- Spring Boot 4.1
 - Spring Web (REST)
 - Jackson (JSON)
 - springdoc-openapi (Swagger UI)
@@ -36,6 +37,7 @@ Spring Boot Backend fuer die TarotApp. Das Backend stellt eine read-only REST-AP
 - API-Endpunkte fuer Suche, Filter und Details bereitstellen
 - Interpretationsdaten je Karte und Orientierung liefern
 - Kartenbilder unter `/images/**` ausliefern
+- Optionale KI-Auswertungen starten und als Server-Sent Events weiterleiten
 
 ---
 
@@ -60,6 +62,27 @@ cd backend
 mvn test
 ```
 
+## Optionale lokale KI-Auswertung
+
+Die KI-Auswertung startet Fermion Collider als lokalen Prozess. Im Repository-Root wird die projektbezogene Installation eingerichtet:
+
+```bash
+./scripts/setup-ai.sh
+```
+
+Backend lokal mit aktivierter KI starten:
+
+```bash
+cd backend
+TAROT_AI_ENABLED=true TAROT_AI_COLLIDER_COMMAND=../.venv-ai/bin/collider mvn spring-boot:run
+```
+
+Collider startet Neutrino-2 bei Bedarf. Die erste Verwendung lädt die Modellgewichte in den lokalen Fermion-Cache. Das Backend erstellt einen Tarot-Systemprompt und übergibt die Fragestellung, das Legemuster und die Kartenmetadaten samt Orientierung und Bedeutungen; keine Bilddateien. Collider wird mit `--all-tools` gestartet, das neben Websuche auch Shell- und Dateisystemwerkzeuge freischaltet. Eine Websuche kann Informationen an externe Dienste übermitteln. Außerhalb der lokalen Compose-Konfiguration ist die Funktion standardmäßig deaktiviert (`TAROT_AI_ENABLED=false`). Nur in einer vertrauenswürdigen Umgebung nutzen und das aktivierte Backend niemals ungeschützt im Netzwerk bereitstellen.
+
+Bei `docker compose up -d --build` läuft Collider stattdessen im separaten Dienst `ai`; das Backend leitet dessen Live-Ausgaben über SSE weiter. `TAROT_AI_SERVICE_URL` legt bei Bedarf den internen Dienst-Endpunkt fest; ohne diese Einstellung bleibt der lokale Prozessstart erhalten. Das Modell startet mit dem KI-Dienst, persistente Volumes speichern die beim ersten Start heruntergeladenen Gewichte. GPU-Konfiguration und weitere Hinweise stehen in der [Haupt-README](../README.md#2-docker-mit-lokalem-build). Die GHCR-Variante enthält weiterhin keinen KI-Dienst.
+
+`TAROT_AI_TIMEOUT_SECONDS` begrenzt die Auswertung einschließlich des Wartens auf das Modell (Standard: 300 Sekunden). Im Compose-KI-Dienst steuert `TAROT_AI_EFFORT` den Denkaufwand (Standard: `medium`). Die Healthchecks melden die Erreichbarkeit der Dienste, nicht den Abschluss des Modelldownloads. Es kann jeweils nur eine Auswertung gleichzeitig laufen.
+
 API/Docs:
 
 - API Basis: `http://localhost:8080`
@@ -80,7 +103,7 @@ API/Docs:
 | GET | `/api/cards?number=...` | Genau ein Nummernfilter |
 | GET | `/api/cards/suits` | Alle verfuegbaren Suits |
 | GET | `/api/cards/{name}` | Einzelkarte nach Namen |
-| GET | `/api/cards/{name}/interpretation?orientation=upright|reversed` | Interpretation der Karte |
+| GET | `/api/cards/{name}/interpretation?orientation=upright` | Interpretation der Karte; alternativ `orientation=reversed` |
 
 Wichtige Regel fuer `/api/cards`:
 
@@ -93,6 +116,12 @@ Wichtige Regel fuer `/api/cards`:
 |---------|----------|--------------|
 | GET | `/api/spreads` | Kompakte Liste aller Legemuster |
 | GET | `/api/spreads/{id}` | Legemuster inklusive Positionen |
+
+### KI-Auswertung
+
+| Methode | Endpoint | Beschreibung |
+|---------|----------|--------------|
+| POST | `/api/ai/readings` | Optionale KI-Auswertung als Server-Sent-Events-Stream |
 
 ---
 
@@ -127,6 +156,7 @@ Umgesetzt in:
 Hinweis zu Bildern:
 
 - Die API liefert relative Bildpfade wie `/images/00_Fool.jpg`.
+- Die Bilddateien sind nicht im Repository enthalten und müssen vor dem lokalen Start bzw. Docker-Build unter `static/card_images/720px/` bereitgestellt werden. Eine Anleitung steht im [Schnellstart](../README.md#vom-klonen-zur-laufenden-anwendung).
 - Auslieferung erfolgt ueber die Resource-Handler in `WebConfig`.
 
 ---
@@ -168,4 +198,3 @@ Workflow fuer Backend-Tests:
 Zusatzcheck bei PR von `dev` nach `main`:
 
 - `.github/workflows/pr-release-check.yml`
-

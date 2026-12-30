@@ -4,11 +4,15 @@ backend/.mvn/repository/
 *.jar
 *.war
 *.class
+.venv-ai/
+__pycache__/
 
 # === Frontend (Node.js / Vite) ===
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+frontend/playwright-report/
+frontend/test-results/
 
 # === IDE ===
 .idea/
@@ -26,3 +30,15 @@ Thumbs.db
 docker-compose.override.yml
 docker-compose.ghcr.override.yml
 
+# === Static image assets ===
+**/static/**/*.avif
+**/static/**/*.bmp
+**/static/**/*.gif
+**/static/**/*.ico
+**/static/**/*.jpeg
+**/static/**/*.jpg
+**/static/**/*.png
+**/static/**/*.svg
+**/static/**/*.tif
+**/static/**/*.tiff
+**/static/**/*.webp
