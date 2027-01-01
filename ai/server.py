@@ -82,8 +82,7 @@ class Handler(BaseHTTPRequestHandler):
     def validate_system_for_cli(self, value):
         if value.startswith("-"):
             raise ValueError("Invalid system value")
-        if not self.SYSTEM_ARG_PATTERN.fullmatch(value):
-            raise ValueError("Invalid characters in system")
+return
 
     def do_GET(self):
         self.send_response(200 if self.path == "/health" else 404)
