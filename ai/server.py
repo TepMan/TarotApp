@@ -67,7 +67,7 @@ def read_output(pipe, kind, events, stop):
 
 
 class Handler(BaseHTTPRequestHandler):
-    SYSTEM_ARG_PATTERN = re.compile(r"^[A-Za-z0-9 .,!?;:()\[\]{}'\"/\-_\n\r\t]+$")
+    SYSTEM_ARG_PATTERN = re.compile(r"^[A-Za-z0-9 .,!?;:()\[\]{}'\"/\-_]+$")
 
     def validate_cli_text(self, value, field_name, max_len):
         if not isinstance(value, str) or not value:
@@ -80,6 +80,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError(f"Invalid characters in {field_name}")
 
     def validate_system_for_cli(self, value):
+        if value.startswith("-"):
+            raise ValueError("Invalid system value")
         if not self.SYSTEM_ARG_PATTERN.fullmatch(value):
             raise ValueError("Invalid characters in system")
 
