@@ -2,6 +2,7 @@ import codecs
 import logging
 import os
 import queue
+import re
 import signal
 import struct
 import subprocess
@@ -66,6 +67,8 @@ def read_output(pipe, kind, events, stop):
 
 
 class Handler(BaseHTTPRequestHandler):
+    SYSTEM_ARG_PATTERN = re.compile(r"^[A-Za-z0-9 .,!?;:()\[\]{}'\"/\-_\n\r\t]+$")
+
     def validate_cli_text(self, value, field_name, max_len):
         if not isinstance(value, str) or not value:
             raise ValueError(f"Invalid {field_name}")
@@ -75,6 +78,10 @@ class Handler(BaseHTTPRequestHandler):
             code = ord(ch)
             if code == 0 or (code < 32 and ch not in ("\n", "\r", "\t")):
                 raise ValueError(f"Invalid characters in {field_name}")
+
+    def validate_system_for_cli(self, value):
+        if not self.SYSTEM_ARG_PATTERN.fullmatch(value):
+            raise ValueError("Invalid characters in system")
 
     def do_GET(self):
         self.send_response(200 if self.path == "/health" else 404)
@@ -91,6 +98,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid content length")
             system, prompt = decode_request(self.rfile.read(length))
             self.validate_cli_text(system, "system", 8000)
+            self.validate_system_for_cli(system)
             self.validate_cli_text(prompt, "prompt", 64000)
         except (ValueError, UnicodeDecodeError):
             self.send_error(400, "Invalid request")
