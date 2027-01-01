@@ -66,6 +66,16 @@ def read_output(pipe, kind, events, stop):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def validate_cli_text(self, value, field_name, max_len):
+        if not isinstance(value, str) or not value:
+            raise ValueError(f"Invalid {field_name}")
+        if len(value) > max_len:
+            raise ValueError(f"{field_name} too long")
+        for ch in value:
+            code = ord(ch)
+            if code == 0 or (code < 32 and ch not in ("\n", "\r", "\t")):
+                raise ValueError(f"Invalid characters in {field_name}")
+
     def do_GET(self):
         self.send_response(200 if self.path == "/health" else 404)
         self.send_header("Content-Length", "0")
@@ -80,6 +90,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= MAX_REQUEST:
                 raise ValueError("Invalid content length")
             system, prompt = decode_request(self.rfile.read(length))
+            self.validate_cli_text(system, "system", 8000)
+            self.validate_cli_text(prompt, "prompt", 64000)
         except (ValueError, UnicodeDecodeError):
             self.send_error(400, "Invalid request")
             return
